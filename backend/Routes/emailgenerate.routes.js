@@ -1,5 +1,5 @@
 import express from "express";
-import { Prisma, PrismaClient } from "@prisma/client";
+import {PrismaClient } from "@prisma/client";
 import verifyUser from "../Middleware/verifyuser.middleware.js";
 import { google } from "googleapis";
 import { generateEmail } from "../Utils/llm.js";
@@ -61,15 +61,16 @@ Output only the email.
     res.status(500).json({ message: "Internal server error" });
   }
 });
-
 const oauthClient = new google.auth.OAuth2(
   process.env.GOOGLE_CLIENT_ID,
   process.env.GOOGLE_CLIENT_SECRET,
   process.env.GOOGLE_REDIRECT_URI,
 );
 
-router.post("/send/:id", verifyUser, async (req, res) => {
+
+router.post("/send/:id",verifyUser, async (req, res) => {
   let CurrRecipient;
+  const id = req.user.id;
   try {
     const id = req.user.id;
     const ApprovedTemplate = Number(req.params.id);
@@ -77,7 +78,7 @@ router.post("/send/:id", verifyUser, async (req, res) => {
       where: {
         id: id,
       },
-    });
+    }); 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
@@ -100,26 +101,20 @@ router.post("/send/:id", verifyUser, async (req, res) => {
       },
     });
     console.log("total recipients:", recipients);
-
     if (recipients.length === 0) {
       console.log("NO recipient there");
-
       return res.status(404).json({ message: "Recipient not found" });
     }
-
     console.log("recipient length", recipients.length);
-
     //  fetch the today sent history
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-
     const startOfTommorrow = new Date(startOfToday);
     startOfTommorrow.setDate(startOfTommorrow.getDate() + 1);
-
     const sentToday = await prisma.sendHistory.count({
       where: {
         userId: id,
-        attemptedAt: {
+        attemptedAt:{
           gte: startOfToday,
           lt: startOfTommorrow,
         },
@@ -214,16 +209,7 @@ ${aiEmail}`;
           });
         }
         continue;
-      } finally {
-        await prisma.user.update({
-          where: {
-            id: id,
-          },
-          data: {
-            isSending: false,
-          },
-        });
-      }
+      } 
     }
     return res.status(200).json({ template: IstemplateUser });
   } catch (error) {
@@ -240,6 +226,16 @@ ${aiEmail}`;
     }
     return res.status(500).json({ message: "Internal server error" });
   }
+  finally {
+        await prisma.user.update({
+          where: {
+            id: id,
+          },
+          data: {
+            isSending: false,
+          },
+        });
+      }
 });
 
 export default router;
