@@ -122,13 +122,11 @@ router.post("/send/:id",verifyUser, async (req, res) => {
     });
     const remaining = 30 - sentToday;
     console.log("this is the remaining", remaining);
-
     if (remaining <= 0) {
       return res.status(429).json({
         message: "Daily email limit reached",
       });
     }
-
     const access_token = user.googleAccessToken;
     const refresh_token = user.googleRefreshToken;
 
@@ -144,7 +142,6 @@ router.post("/send/:id",verifyUser, async (req, res) => {
     const numberToSend = Math.min(remaining, recipients.length);
     const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     // for loop to send the email to one by one recipient
-
     if (user.isSending) {
       return res
         .status(409)
@@ -165,7 +162,6 @@ router.post("/send/:id",verifyUser, async (req, res) => {
 
         const rawEmail = `To: ${CurrRecipient.email}
 Subject: Hello from Drafton
-
 ${aiEmail}`;
         console.log(rawEmail);
         const encodedEmail = Buffer.from(rawEmail).toString("base64url");
@@ -188,7 +184,6 @@ ${aiEmail}`;
             status: "SENT",
           },
         });
-
         await prisma.sendHistory.create({
           data: {
             userId: id,

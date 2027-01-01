@@ -193,10 +193,8 @@ router.post("/upload",verifyUser, upload.single("file"), async (req, res) => {
   }
   catch(error){
     console.log(error);
-    
     return res.status(500).json({ message: "Intenal server error" });
   }
-
 });
 
 export default router;
